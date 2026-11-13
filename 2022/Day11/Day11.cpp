@@ -1,4 +1,26 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <queue>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 #include <regex>
 
 
@@ -6,7 +28,6 @@ using namespace std;
 
 typedef long long ll;
 typedef vector<int> vi;
-typedef vector<int, int> vii;
 typedef pair<int, int> pi;
 
 #define F first
@@ -196,8 +217,10 @@ ll get_solution(vector<Monkey> &monkeys) {
 }
 
 
-int main() {
+int main(int argc, char** argv) {
     fast;
+    ifstream input_file(argv[1]);
+    cin.rdbuf(input_file.rdbuf());
     string s;
     string operation_str, items_str;
     smatch match_item, match_operation, match_divisible, match_true, match_false;
@@ -249,8 +272,8 @@ int main() {
     sol_a = get_solution(monkeys_a);
     sol_b = get_solution(monkeys_b);
 
-    printf("Res part a: %lld\n", sol_a);
-    printf("Res part b: %lld\n", sol_b);
+    printf("Part 1 res: %lld\n", sol_a);
+    printf("Part 2 res: %lld\n", sol_b);
     
     return 0;
 }

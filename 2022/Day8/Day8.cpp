@@ -1,9 +1,30 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <queue>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 using namespace std;
 
 typedef long long ll;
 typedef vector<int> vi;
-typedef vector<int, int> vii;
 typedef pair<int, int> pi;
 
 #define F first
@@ -28,8 +49,10 @@ ll mod = 1000000007;
 
 
 
-int main() {
+int main(int argc, char** argv) {
     fast;
+    ifstream input_file(argv[1]);
+    cin.rdbuf(input_file.rdbuf());
     string s;
     vector<vector<int>> trees(100);
     int idx = 0;
@@ -94,7 +117,7 @@ int main() {
             if (is_visible1 || is_visible2 || is_visible3 || is_visible4) visible++;
         }
     }
-    printf("Res part a: %d\n", visible);
-    printf("Res part b: %d\n", max_score);
+    printf("Part 1 res: %d\n", visible);
+    printf("Part 2 res: %d\n", max_score);
     return 0;
 }

@@ -1,4 +1,26 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <queue>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 #include <regex>
 
 
@@ -6,7 +28,6 @@ using namespace std;
 
 typedef long long ll;
 typedef vector<int> vi;
-typedef vector<int, int> vii;
 typedef pair<int, int> pi;
 
 #define F first
@@ -69,11 +90,7 @@ public:
         return g.at(e);
     }
 
-    void visit (E u) const { // FIXME: Modify as needed
-        cout << u << " ";
-    }
-
-    int ucost(E start, E goal) const {
+    int ucost(E start, const unordered_set<E>& goals) const {
         unordered_set<E> v {start}; // visited nodes
         priority_queue<SearchNode<E>> f; // frontier
         f.emplace(start);
@@ -81,9 +98,9 @@ public:
         while (!f.empty()) {
             auto curr = f.top();
             f.pop();
-            visit(curr.e);
-            
-            if (curr.e == goal) return curr.cost; // FIXME: Modify as needed
+
+            if (goals.count(curr.e)) return curr.cost;
+            if (g.count(curr.e) == 0) continue; // nowhere to go from here
 
             for (auto const& [c, ei] : childs(curr.e)) {
                 if (v.count(c) == 0) {
@@ -96,28 +113,45 @@ public:
     }
 };
 
-int main() {
+int height(char c) {
+    if (c == 'S') return 'a';
+    if (c == 'E') return 'z';
+    return c;
+}
+
+int main(int argc, char** argv) {
     fast;
+    ifstream input_file(argv[1]);
+    cin.rdbuf(input_file.rdbuf());
+
     string s;
-    vector<vector<char>> grid(5);
-    int line_num = 0;
+    vector<string> grid;
+    while (getline(cin, s)) grid.PB(s);
 
-    Graph<char> g(40, false);
-    
-    while (getline(cin, s)) {
-        for (auto c : s) grid[line_num].PB(c);
-        line_num++;
-    }
+    int rows = len(grid), columns = len(grid[0]);
+    Graph<int> g(rows * columns);
 
-    for (int i = 0; i < len(grid); i++) {
-        for (int j = 0; j < len(grid[0]); j++) {
-            cout << grid[i][j];
+    // The graph goes backwards from the end, so both parts can start from E:
+    // going from a to b backwards is a forwards step from b to a
+    int start = 0, end = 0;
+    unordered_set<int> lowest;
+    int moves[4][2] = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+    for (int i = 0; i < rows; i++) {
+        for (int j = 0; j < columns; j++) {
+            int node = i * columns + j;
+            if (grid[i][j] == 'S') start = node;
+            if (grid[i][j] == 'E') end = node;
+            if (height(grid[i][j]) == 'a') lowest.insert(node);
+
+            for (auto &move : moves) {
+                int x = i + move[0], y = j + move[1];
+                if (x < 0 || x >= rows || y < 0 || y >= columns) continue;
+                if (height(grid[i][j]) <= height(grid[x][y]) + 1) g.addEdge(node, x * columns + y);
+            }
         }
-        cout << endl;
     }
 
-
-
-    
+    printf("Part 1 res: %d\n", g.ucost(end, {start}));
+    printf("Part 2 res: %d\n", g.ucost(end, lowest));
     return 0;
 }

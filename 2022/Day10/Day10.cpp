@@ -1,9 +1,30 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <queue>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 using namespace std;
 
 typedef long long ll;
 typedef vector<int> vi;
-typedef vector<int, int> vii;
 typedef pair<int, int> pi;
 
 #define F first
@@ -26,20 +47,40 @@ typedef pair<int, int> pi;
 
 ll mod = 1000000007;
 
+vector<string> screen(6, string(40, '.'));
+
 void draw(int cycle, int val) {
-    int pos_draw = (cycle % 40) + 1;
-    if (pos_draw < val + 1 || pos_draw > val + 3) {
-        cout << ".";
-    } else {
-        cout << "#";
-    }
-    if (pos_draw == 1) {
-        cout << endl;
-    }
+    int row = (cycle - 1) / 40 % 6;
+    int column = (cycle - 1) % 40;
+    if (abs(column - val) <= 1) screen[row][column] = '#';
 }
 
-int main() {
+// The screen shows letters 4 wide and 6 tall, with 1 empty column between them
+string read_letters() {
+    map<string, string> font = {
+        {".##.#..##..######..##..#", "A"}, {"###.#..####.#..##..####.", "B"},
+        {".##.#..##...#...#..#.##.", "C"}, {"#####...###.#...#...####", "E"},
+        {"#####...###.#...#...#...", "F"}, {".##.#..##...#.###..#.###", "G"},
+        {"#..##..######..##..##..#", "H"}, {"..##...#...#...##..#.##.", "J"},
+        {"#..##.#.##..#.#.#.#.#..#", "K"}, {"#...#...#...#...#...####", "L"},
+        {".##.#..##..##..##..#.##.", "O"}, {"###.#..##..####.#...#...", "P"},
+        {"###.#..##..####.#.#.#..#", "R"}, {".####...#....##....####.", "S"},
+        {"#..##..##..##..##..#.##.", "U"}, {"####...#..#..#..#...####", "Z"}
+    };
+    string letters;
+    for (int start = 0; start < 40; start += 5) {
+        string shape;
+        for (int row = 0; row < 6; row++) shape += screen[row].substr(start, 4);
+        letters += font.count(shape) ? font[shape] : "?";
+    }
+    return letters;
+}
+
+int main(int argc, char** argv) {
     fast;
+    ifstream input_file(argv[1]);
+    cin.rdbuf(input_file.rdbuf());
+
     string s;
     smatch match;
     auto re = regex("addx (-?[0-9]+)");
@@ -48,32 +89,28 @@ int main() {
     int target_cycles = 20;
     int num_register = 1;
     int total = 0;
+
+    auto tick = [&]() {
+        cycles += 1;
+        draw(cycles, num_register);
+        if (cycles == target_cycles) {
+            total += cycles * num_register;
+            target_cycles += 40;
+        }
+    };
+
     while (getline(cin, s)) {
         regex_match(s, match, re);
         if (match.str(0) != "") {
-            int v = stoi(match.str(1));
-            cycles += 1;
-            draw(cycles, num_register);
-            if (cycles == target_cycles) {
-                total += cycles * num_register;
-                target_cycles += 40;
-            }
-            cycles += 1;
-            draw(cycles, num_register);
-            if (cycles == target_cycles) {
-                target_cycles += 40;
-                total += cycles * num_register;
-            }
-            num_register += v;
+            tick();
+            tick();
+            num_register += stoi(match.str(1));
         } else {
-            cycles++;
-            draw(cycles, num_register);
-            if (cycles == target_cycles) {
-                target_cycles += 40;
-                total += cycles * num_register;
-            }
+            tick();
         }
     }
-    print(total);
+
+    cout << "Part 1 res: " << total << endl;
+    cout << "Part 2 res: " << read_letters() << endl;
     return 0;
 }

@@ -1,9 +1,30 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <queue>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 using namespace std;
 
 typedef long long ll;
 typedef vector<int> vi;
-typedef vector<int, int> vii;
 typedef pair<int, int> pi;
 
 #define F first
@@ -26,153 +47,55 @@ typedef pair<int, int> pi;
 
 ll mod = 1000000007;
 
-void print_positions(vector<pair<int, int>> &vec) {
-    for (int i = 0; i < len(vec); i++) {
-        cout << "(" << vec[i].first << "," << vec[i].second << ") ";
-    }
-    cout << endl;
+int sign(int n) {
+    return (n > 0) - (n < 0);
 }
 
-int main() {
+// Moves tail one step towards head, if they are no longer touching
+void follow(const pi &head, pi &tail) {
+    int dx = head.F - tail.F;
+    int dy = head.S - tail.S;
+    if (abs(dx) > 1 || abs(dy) > 1) {
+        tail.F += sign(dx);
+        tail.S += sign(dy);
+    }
+}
+
+int simulate(const vector<pair<char, int>> &moves, int num_knots) {
+    vector<pi> positions(num_knots, MP(0, 0));
+    set<pi> tail_pos;
+    tail_pos.insert(positions.back());
+
+    for (auto [dir, steps] : moves) {
+        for (int i = 0; i < steps; i++) {
+            if (dir == 'U') positions[0].S++;
+            else if (dir == 'D') positions[0].S--;
+            else if (dir == 'R') positions[0].F++;
+            else positions[0].F--;
+
+            for (int j = 1; j < num_knots; j++) follow(positions[j - 1], positions[j]);
+            tail_pos.insert(positions.back());
+        }
+    }
+    return len(tail_pos);
+}
+
+int main(int argc, char** argv) {
     fast;
+    ifstream input_file(argv[1]);
+    cin.rdbuf(input_file.rdbuf());
+
     string s;
     smatch match;
-    
-    set<pair<int, int>> tail_pos_1;
-    set<pair<int, int>> tail_pos_2;
+    vector<pair<char, int>> moves;
 
-
-    vector<pair<int, int>> positions(10, MP(0, 0));
-    print_positions(positions);
-
-
-    int head_x = 0, head_y = 0;
-    int tail_x = 0, tail_y = 0;
-    
-    tail_pos_1.insert(MP(tail_x, tail_y));
-    tail_pos_2.insert(MP(tail_x, tail_y));
-    
     auto re = regex("(R|U|L|D) ([0-9]+)");
     while (getline(cin, s)) {
         regex_match(s, match, re);
-        string dir = match.str(1);
-        int steps = stoi(match.str(2));
-        if (dir == "U") {
-            for (int i = 0; i < steps; i++) {
-                for (int j = 0; j < 10; j++) {
-                    head_x = positions[len(positions) - j - 1].first; head_y = positions[len(positions) - j - 1].second;
-                    tail_x = positions[len(positions) - j - 2].first; tail_y = positions[len(positions) - j - 2].second;
-                    
-                    if (head_x == tail_x && head_y == tail_y) {
-                        head_y++;
-                    } else {
-
-                        head_y++;
-                        if (abs(head_y - tail_y) > 1) {
-                            if (head_x > tail_x) {
-                                tail_x++;
-                            } else if (head_x < tail_x) {
-                                tail_x--;
-                            }
-                            tail_y++;
-                        }
-                    }
-                    // tail_pos_1.insert(MP(tail_x, tail_y));
-                    tail_pos_1.insert(MP(tail_x, tail_y));
-                    positions[len(positions) - 1 - j] = MP(head_x, head_y);
-                    positions[len(positions) - 2 - j] = MP(tail_x, tail_y);
-                    // cout << "head position (" << head_x << " " << head_y << ")" << endl;
-                    // cout << "tail position (" << tail_x << " " << tail_y << ")" << endl;
-                }
-            }
-            // print("-----");
-
-        } else if (dir == "D") {
-            for (int i = 0; i < steps; i++) {
-                for (int j = 0; j < 10; j++) {
-                    head_x = positions[len(positions) - j - 1].first; head_y = positions[len(positions) - j - 1].second;
-                    tail_x = positions[len(positions) - j - 2].first; tail_y = positions[len(positions) - j - 2].second;
-                    if (head_x == tail_x && head_y == tail_y) {
-                        head_y--;
-                    } else {
-
-                        head_y--;
-                        if (abs(tail_y - head_y) > 1) {
-                            if (head_x > tail_x) {
-                                tail_x++;
-                            } else if (head_x < tail_x) {
-                                tail_x--;
-                            }
-                            tail_y--;
-                        }
-                    }
-                    tail_pos_1.insert(MP(tail_x, tail_y));
-                    // cout << "head position (" << head_x << " " << head_y << ")" << endl;
-                    // cout << "tail position (" << tail_x << " " << tail_y << ")" << endl;
-                    positions[len(positions) - 1 - j] = MP(head_x, head_y);
-                    positions[len(positions) - 2 - j] = MP(tail_x, tail_y);
-                }
-            }
-            // print("-----");
-            
-        } else if (dir == "R") {
-            for (int i = 0; i < steps; i++) {
-                for (int j = 0; j < 10; j++) {
-                    head_x = positions[len(positions) - j - 1].first; head_y = positions[len(positions) - j - 1].second;
-                    tail_x = positions[len(positions) - j - 2].first; tail_y = positions[len(positions) - j - 2].second;
-                    if (head_x == tail_x && head_y == tail_y) {
-                        head_x++;
-                    } else {
-
-                        head_x++;
-                        if (abs(tail_x - head_x) > 1) {
-                            if (head_y > tail_y) {
-                                tail_y++;
-                            } else if (head_y < tail_y) {
-                                tail_y--;
-                            }
-                            tail_x++;
-                        }
-                    }
-                    tail_pos_1.insert(MP(tail_x, tail_y));
-                    // cout << "head position (" << head_x << " " << head_y << ")" << endl;
-                    // cout << "tail position (" << tail_x << " " << tail_y << ")" << endl;
-                    positions[len(positions) - 1 - j] = MP(head_x, head_y);
-                    positions[len(positions) - 2 - j] = MP(tail_x, tail_y);
-                }
-            }
-            // print("-----");
-
-        } else {
-            for (int i = 0; i < steps; i++) {
-                for (int j = 0; j < 10; j++) {
-                    head_x = positions[len(positions) - j - 1].first; head_y = positions[len(positions) - j - 1].second;
-                    tail_x = positions[len(positions) - j - 2].first; tail_y = positions[len(positions) - j - 2].second;
-                    if (head_x == tail_x && head_y == tail_y) {
-                        head_x--;
-                    } else {
-
-                        head_x--;
-                        if (abs(tail_x - head_x) > 1) {
-                            if (head_y > tail_y) {
-                                tail_y++;
-                            } else if (head_y < tail_y) {
-                                tail_y--;
-                            }
-                            tail_x--;
-                        }
-                    }
-                    tail_pos_1.insert(MP(tail_x, tail_y));
-                    // cout << "head position (" << head_x << " " << head_y << ")" << endl;
-                    // cout << "tail position (" << tail_x << " " << tail_y << ")" << endl;
-                    positions[len(positions) - 1 - j] = MP(head_x, head_y);
-                    positions[len(positions) - 2 - j] = MP(tail_x, tail_y);
-                }
-            // print("-----");
-
-            }
-        }
+        moves.PB(MP(match.str(1)[0], stoi(match.str(2))));
     }
-    printf("Res part a: %d\n", len(tail_pos_1));
+
+    printf("Part 1 res: %d\n", simulate(moves, 2));
+    printf("Part 2 res: %d\n", simulate(moves, 10));
     return 0;
 }

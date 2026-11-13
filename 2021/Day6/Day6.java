@@ -1,5 +1,3 @@
-package Day6;
-
 import java.util.*;
 import java.io.*;
 
@@ -34,23 +32,40 @@ public class Day6 {
         return intNumbers.size();
     }
 
-    static int partB(Scanner fileReader) {
-        // We need a NON QUADRATIC ALGORITHM
-        return 0;
+    static long partB(Scanner fileReader) {
+        // Non quadratic: fish with the same timer behave the same, so only count how many there are
+        ArrayList<Integer> intNumbers = fromStrToInt(fileReader.nextLine().split(","));
+        long[] fishPerTimer = new long[9];
+        for (int number : intNumbers) {
+            fishPerTimer[number] += 1;
+        }
+
+        for (int i = 0; i < 256; i++) {
+            long newFish = fishPerTimer[0];
+            for (int timer = 0; timer < 8; timer++) {
+                fishPerTimer[timer] = fishPerTimer[timer + 1];
+            }
+            fishPerTimer[6] += newFish;
+            fishPerTimer[8] = newFish;
+        }
+
+        long total = 0;
+        for (long fish : fishPerTimer) {
+            total += fish;
+        }
+        return total;
     }
 
     public static void main(String[] args) {
         try {
-            String dataPath = "Day6/day6_data.txt";
-            //String examplePath = "Day6/day6_example.txt";
-            Scanner fileReaderA = new Scanner(new File(dataPath));
-            Scanner fileReaderB = new Scanner(new File(dataPath));
+            Scanner fileReaderA = new Scanner(new File(args[0]));
+            Scanner fileReaderB = new Scanner(new File(args[0]));
             
             
             // Data
-            System.out.println("Final result part a: " + partA(fileReaderA));
+            System.out.println("Part 1 res: " + partA(fileReaderA));
             fileReaderA.close();
-            System.out.println("Final result part b: " + partB(fileReaderB));
+            System.out.println("Part 2 res: " + partB(fileReaderB));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

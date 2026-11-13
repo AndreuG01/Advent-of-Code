@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Install Rust and a JDK inside this repo (.tools/), nothing global.
-# C++ and Swift use the compilers from the Apple Command Line Tools.
+# Install Rust, a JDK, Go and GHC inside this repo (.tools/), nothing global.
+# C, C++ and Swift use the compilers from the Apple Command Line Tools.
 # To remove everything: rm -rf .tools .build
 # Usage: ./setup_tools.sh
 
@@ -38,6 +38,35 @@ else
     mkdir -p "$tools/jdk"
     tar -xzf "$tools/jdk.tar.gz" -C "$tools/jdk" --strip-components=1
     rm "$tools/jdk.tar.gz"
+fi
+
+# Go
+go_version=1.27.3
+go_sha256=dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2
+if [[ -x "$tools/go/bin/go" ]]; then
+    echo "Go already installed, skipping."
+else
+    echo "Installing Go into .tools/ ..."
+    curl -fsSL -o "$tools/go.tar.gz" "https://go.dev/dl/go$go_version.darwin-arm64.tar.gz"
+    echo "$go_sha256  $tools/go.tar.gz" | shasum -a 256 -c -
+    tar -xzf "$tools/go.tar.gz" -C "$tools"
+    rm "$tools/go.tar.gz"
+fi
+
+# Haskell: ghcup keeps everything under its base prefix, and only GHC is installed
+ghcup_version=0.2.7.0
+ghcup_sha256=db523f6d3ceba5a2e390f2f1cfe4c58ce216756dc8c3fd187df303b39e46b2c3
+export GHCUP_INSTALL_BASE_PREFIX="$tools/ghcup"
+if [[ -x "$tools/ghcup/.ghcup/bin/ghc" ]]; then
+    echo "GHC already installed, skipping."
+else
+    echo "Installing GHC into .tools/ ..."
+    mkdir -p "$tools/ghcup"
+    curl -fsSL -o "$tools/ghcup/ghcup" \
+        "https://downloads.haskell.org/~ghcup/$ghcup_version/aarch64-apple-darwin-ghcup-$ghcup_version"
+    echo "$ghcup_sha256  $tools/ghcup/ghcup" | shasum -a 256 -c -
+    chmod +x "$tools/ghcup/ghcup"
+    "$tools/ghcup/ghcup" install ghc recommended --set
 fi
 
 echo "Done."

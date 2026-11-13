@@ -1,9 +1,30 @@
-#include <bits/stdc++.h>
+#include <algorithm>
+#include <array>
+#include <climits>
+#include <cmath>
+#include <cstdint>
+#include <cstdio>
+#include <deque>
+#include <fstream>
+#include <functional>
+#include <iomanip>
+#include <iostream>
+#include <map>
+#include <numeric>
+#include <queue>
+#include <regex>
+#include <set>
+#include <sstream>
+#include <stack>
+#include <string>
+#include <tuple>
+#include <unordered_map>
+#include <unordered_set>
+#include <vector>
 using namespace std;
 
 typedef long long ll;
 typedef vector<int> vi;
-typedef vector<int, int> vii;
 typedef pair<int, int> pi;
 
 #define F first
@@ -30,133 +51,81 @@ ll mod = 1000000007;
 class Directory {
     public:
         string dir_name;
-        vector<Directory> dirs;
+        Directory *parent;
+        vector<Directory*> dirs;
         vector<int> files;
 
-        Directory(string &name) {
+        Directory(const string &name, Directory *parent_dir) {
             dir_name = name;
-            dirs = vector<Directory>();
-            files = vector<int>();
+            parent = parent_dir;
         }
 
-        Directory *find_directory(Directory *root, const string &name) {
-            if (root->dir_name == name) {
-                return root;
+        // Names repeat in different places of the tree, so only look among the children
+        Directory *find_child(const string &name) {
+            for (auto child : dirs) {
+                if (child->dir_name == name) return child;
             }
-
-            for (auto &child : root->dirs) {
-                Directory *res = find_directory(&child, name);
-                if (res != nullptr) {
-                    return res;
-                }
-            }
-
             return nullptr;
         }
 
-        void add_file(Directory *root, string &parent_dir_name, int file_size) {
-            Directory *parent_dir = find_directory(root, parent_dir_name);
-
-            if (parent_dir != nullptr) {
-                parent_dir->files.PB(file_size);
-            }
-        }
-
-        void add_directory(Directory *root, string &parent_dir_name, string &add_dir_name) {
-            Directory *parent_dir = find_directory(root, parent_dir_name);
-
-            if (parent_dir != nullptr) {
-                Directory add_dir = Directory(add_dir_name);
-                parent_dir->dirs.PB(add_dir);
-            }
-        }
-
-        int size_files_dir() {
+        int size_files_dir(vector<int> &all_sizes) {
             int res = 0;
-            for (auto file : this->files) {
-                res += file;
-            }
-
-            // if (this->dirs.size() > 0) {
-                for (auto dir : this->dirs) {
-                    res += dir.size_files_dir();
-                }
-            // }
-
+            for (auto file : files) res += file;
+            for (auto dir : dirs) res += dir->size_files_dir(all_sizes);
+            all_sizes.PB(res);
             return res;
-        }
-
-        void print_directory(int level) {
-            print(this->dir_name);
-            for (auto file : files) {
-                for (int i = 0; i < level; i++) cout << "  ";
-                print(file);
-            }
-
-            for (auto dir : dirs) {
-                for (int i = 0; i < level; i++) cout << "  ";
-                dir.print_directory(level + 1);
-            }
         }
 };
 
 
-int main() {
+int main(int argc, char** argv) {
     fast;
+    ifstream input_file(argv[1]);
+    cin.rdbuf(input_file.rdbuf());
 
     string s;
-    map<pair<char, int>, int> directories;
     smatch match;
     auto re_dir = regex("dir ([a-z]+)");
     auto re_file = regex("([0-9]+) ([a-z]+).?([a-z]+)?");
     auto re_dir_name = regex("\\$ cd (.+)");
 
-    vector<string> order_dirs;
-    set<string> all_dirs;
-    vector<int> dir_sizes;
-    vector<int> target_dirs;
-    string root_name = "/";
-    string parent_dir;
-    Directory root = Directory(root_name);
+    Directory root = Directory("/", nullptr);
+    Directory *curr_dir = &root;
 
     while (getline(cin, s)) {
         if (s[0] == '$') {
             regex_match(s, match, re_dir_name);
             if (match.str(0) != "") {
-                if (match.str(1) == "..") order_dirs.pop_back();
-                else {
-                    order_dirs.PB(match.str(1));
-                    all_dirs.insert(match.str(1));
-                }
+                if (match.str(1) == "/") curr_dir = &root;
+                else if (match.str(1) == "..") curr_dir = curr_dir->parent;
+                else curr_dir = curr_dir->find_child(match.str(1));
             }
         } else if ('1' <= s[0] && s[0] <= '9') {
             regex_match(s, match, re_file);
-            root.add_file(&root, order_dirs.back(), stoi(match.str(1)));
-            // cout << "adding file " << match.str(1) << " parent " << order_dirs.back() << endl;
+            curr_dir->files.PB(stoi(match.str(1)));
         } else {
             regex_match(s, match, re_dir);
-            string parent_dir = match.str(1);
-            root.add_directory(&root, order_dirs.back(), parent_dir);
+            curr_dir->dirs.PB(new Directory(match.str(1), curr_dir));
         }
     }
 
-    root.print_directory(0);
-    
-    for (auto dir : all_dirs) {
-        Directory *curr_dir = root.find_directory(&root, dir);
-        int size = curr_dir->size_files_dir();
-        if (size <= 100000) {
-            target_dirs.PB(size);
-        }
-        cout << dir << " " << size << endl;
-    }
-    
+    vector<int> all_sizes;
+    int used = root.size_files_dir(all_sizes);
+
     int res_a = 0;
-    for (int i = 0; i < len(target_dirs); i++) {
-        res_a += target_dirs[i];
+    for (auto size : all_sizes) {
+        if (size <= 100000) res_a += size;
+    }
+
+    // The disk has 70000000, and the update needs 30000000 free
+    int to_free = 30000000 - (70000000 - used);
+    int res_b = used;
+    for (auto size : all_sizes) {
+        if (size >= to_free) res_b = min(res_b, size);
     }
 
     printf("Part 1 res: %d\n", res_a);
+    printf("Part 2 res: %d\n", res_b);
 
     return 0;
 }

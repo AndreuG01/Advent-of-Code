@@ -1,5 +1,3 @@
-package Day14;
-
 import java.util.*;
 
 import java.io.*;
@@ -78,22 +76,52 @@ public class Day14 {
         return max - min;
     }
 
-    static int partB(Scanner fileReader) {
-        return 0;
+    static long partB(Scanner fileReader) {
+        // The polymer doubles each step, so only count how many times each pair appears
+        Map<String, String> intersectionRules = new HashMap<String, String>();
+        String polymerTemplate = fileReader.nextLine();
+        fileReader.nextLine();
+        while (fileReader.hasNext()) {
+            String[] currentRule = fileReader.nextLine().split(" -> ");
+            intersectionRules.put(currentRule[0], currentRule[1]);
+        }
+
+        Map<String, Long> pairOccurrences = new HashMap<String, Long>();
+        for (int j = 0; j < polymerTemplate.length() - 1; j++) {
+            pairOccurrences.merge(polymerTemplate.substring(j, j + 2), 1L, Long::sum);
+        }
+
+        for (int i = 0; i < 40; i++) {
+            Map<String, Long> newOccurrences = new HashMap<String, Long>();
+            for (Map.Entry<String, Long> pair : pairOccurrences.entrySet()) {
+                String currentPair = pair.getKey();
+                String inserted = intersectionRules.get(currentPair);
+                newOccurrences.merge(currentPair.charAt(0) + inserted, pair.getValue(), Long::sum);
+                newOccurrences.merge(inserted + currentPair.charAt(1), pair.getValue(), Long::sum);
+            }
+            pairOccurrences = newOccurrences;
+        }
+
+        // Every letter is the first of a pair, except the last letter of the polymer, which never changes
+        Map<String, Long> letterOccurrences = new HashMap<String, Long>();
+        for (Map.Entry<String, Long> pair : pairOccurrences.entrySet()) {
+            letterOccurrences.merge(pair.getKey().substring(0, 1), pair.getValue(), Long::sum);
+        }
+        letterOccurrences.merge(polymerTemplate.substring(polymerTemplate.length() - 1), 1L, Long::sum);
+
+        return Collections.max(letterOccurrences.values()) - Collections.min(letterOccurrences.values());
     }
 
     public static void main(String[] args) {
         try {
-            String dataPath = "Day14/day14_data.txt";
-            //String examplePath = "Day14/day14_example.txt";
-            Scanner fileReaderA = new Scanner(new File(dataPath));
-            Scanner fileReaderB = new Scanner(new File(dataPath));
+            Scanner fileReaderA = new Scanner(new File(args[0]));
+            Scanner fileReaderB = new Scanner(new File(args[0]));
             
             
             // Data
-            System.out.println("Final result part a: " + partA(fileReaderA));
+            System.out.println("Part 1 res: " + partA(fileReaderA));
             fileReaderA.close();
-            System.out.println("Final result part b: " + partB(fileReaderB));
+            System.out.println("Part 2 res: " + partB(fileReaderB));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

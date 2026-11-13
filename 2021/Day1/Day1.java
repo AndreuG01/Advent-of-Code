@@ -1,5 +1,3 @@
-package Day1;
-
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
@@ -39,17 +37,14 @@ public class Day1 {
     }
     public static void main(String[] args) {
         try {
-            String dataPath = "Day1/day1_data.txt";
-            //String examplePath = "Day1/day1_example.txt";
-            File inputData = new File(dataPath);
-            //File inputData = new File(examplePath);
+            File inputData = new File(args[0]);
             Scanner fileReaderA = new Scanner(inputData);
             Scanner fileReaderB = new Scanner(inputData);
             
 
-            System.out.println("Number of increases part a: " + partA(fileReaderA));
+            System.out.println("Part 1 res: " + partA(fileReaderA));
             fileReaderA.close();
-            System.out.println("Number of increases part b: " + partB(fileReaderB));
+            System.out.println("Part 2 res: " + partB(fileReaderB));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

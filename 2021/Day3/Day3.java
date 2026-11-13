@@ -1,5 +1,3 @@
-package Day3;
-
 import java.util.*;
 
 
@@ -129,22 +127,17 @@ public class Day3 {
 
     public static void main(String[] args) {
         try {
-            String dataPath = "Day3/day3_data.txt";
-            //String examplePath = "Day3/day3_example.txt";
-            File inputData = new File(dataPath);
-            //File inputData = new File(examplePath);
+            File inputData = new File(args[0]);
             Scanner fileReaderA = new Scanner(inputData);
             Scanner fileReaderB = new Scanner(inputData);
-            int lengthLineData = 12;
-            //int lengthLineExample = 5;
-            
-            // Example
-            //System.out.println("Final result part a: " + partA(fileReaderA, lengthLineExample));
+            Scanner firstLine = new Scanner(inputData);
+            int lengthLineData = firstLine.nextLine().length();
+            firstLine.close();
             
             // Data
-            System.out.println("Final result part a: " + partA(fileReaderA, lengthLineData));
+            System.out.println("Part 1 res: " + partA(fileReaderA, lengthLineData));
             fileReaderA.close();
-            System.out.println("Final result part b: " + partB(fileReaderB, lengthLineData));
+            System.out.println("Part 2 res: " + partB(fileReaderB, lengthLineData));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

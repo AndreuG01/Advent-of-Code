@@ -1,5 +1,3 @@
-package Day16;
-
 import java.util.*;
 
 import java.io.*;
@@ -8,6 +6,9 @@ import java.io.*;
 public class Day16 {
     private static HashMap<String, String> hexDecimalMap;
     public static final int GROUP_LENGTH = 5;
+    private static String bits;
+    private static int position;
+    private static long versionSum;
 
     static void initHashMap() {
         hexDecimalMap = new HashMap<String, String>();
@@ -29,76 +30,99 @@ public class Day16 {
         hexDecimalMap.put("F", "1111");
     }
 
-    static int binaryToDecimal(String binaryNumber) {
-        int binary = 0;
-        for (int i = binaryNumber.length() - 1; i >= 0; i--) {
-            int number = Integer.parseInt(String.valueOf(binaryNumber.charAt(i)));
-            double power = Math.pow(2, binaryNumber.length() - i - 1);
-            binary += number * power;
+    static long binaryToDecimal(String binaryNumber) {
+        long binary = 0;
+        for (int i = 0; i < binaryNumber.length(); i++) {
+            binary = binary * 2 + (binaryNumber.charAt(i) - '0');
         }
         return binary;
     }
 
-    static int processPacket(String packet) {
-        String dataPart = packet.substring(6);
-        String currentGroup = "";
-        String value = "";
-        int idx = 0;
-        do {
-            currentGroup = dataPart.substring(0, GROUP_LENGTH);
-            currentGroup = dataPart.substring(idx, idx + GROUP_LENGTH);
-            idx += GROUP_LENGTH;
-            value += currentGroup.substring(1, GROUP_LENGTH);
-        } while (String.valueOf(currentGroup.charAt(0)).equals("0") == false);
-        
-        return binaryToDecimal(value);
-    }
-    
-    static int partA(Scanner fileReader) {
-        String inputLine = fileReader.nextLine();
-        String binaryRepresentation = "";
+    static String hexToBinary(String inputLine) {
+        StringBuilder binaryRepresentation = new StringBuilder();
         for (int i = 0; i < inputLine.length(); i++) {
-            // Transforming from hexadecimal to binary
-            binaryRepresentation += hexDecimalMap.get(String.valueOf(inputLine.charAt(i)));
+            binaryRepresentation.append(hexDecimalMap.get(String.valueOf(inputLine.charAt(i))));
         }
-        int version = binaryToDecimal(binaryRepresentation.substring(0, 3));
-        int id = binaryToDecimal(binaryRepresentation.substring(3, 6));
-        System.out.println("Version: " + version);
-        System.out.println("Id: " + id);
-        if (id == 4) {
-            int value = processPacket(binaryRepresentation);
-        } else {
-            char lengthTypeId = binaryRepresentation.charAt(6);
-            System.out.println(lengthTypeId);
-            if (String.valueOf(lengthTypeId).equals("0")) {
-                String lengthSubpackets = binaryRepresentation.substring(7, 7 + 15);
-                System.out.println("length subpackets = " + lengthSubpackets);
-            } else {
-                int numberSubpackets = binaryToDecimal(binaryRepresentation.substring(7, 7 + 11));
-                System.out.println(binaryRepresentation.substring(18).length() % numberSubpackets);
-            }
-            
-        }
-        return 0;
+        return binaryRepresentation.toString();
     }
 
-    
+    static long readBits(int amount) {
+        long value = binaryToDecimal(bits.substring(position, position + amount));
+        position += amount;
+        return value;
+    }
 
-    static int partB(Scanner fileReader) {
-        return 0;
+    static long readLiteral() {
+        long value = 0;
+        boolean lastGroup = false;
+        while (!lastGroup) {
+            lastGroup = readBits(1) == 0;
+            value = value * 16 + readBits(GROUP_LENGTH - 1);
+        }
+        return value;
+    }
+
+    static long applyOperation(int id, List<Long> values) {
+        switch (id) {
+            case 0: return values.stream().mapToLong(Long::longValue).sum();
+            case 1: return values.stream().reduce(1L, (a, b) -> a * b);
+            case 2: return Collections.min(values);
+            case 3: return Collections.max(values);
+            case 5: return values.get(0) > values.get(1) ? 1 : 0;
+            case 6: return values.get(0) < values.get(1) ? 1 : 0;
+            default: return values.get(0).equals(values.get(1)) ? 1 : 0;
+        }
+    }
+
+    // Reads the packet at position, adding its version to versionSum, and returns its value
+    static long readPacket() {
+        versionSum += readBits(3);
+        int id = (int) readBits(3);
+        if (id == 4) {
+            return readLiteral();
+        }
+
+        List<Long> values = new ArrayList<Long>();
+        if (readBits(1) == 0) {
+            long lengthSubpackets = readBits(15);
+            long end = position + lengthSubpackets;
+            while (position < end) {
+                values.add(readPacket());
+            }
+        } else {
+            long numberSubpackets = readBits(11);
+            for (int i = 0; i < numberSubpackets; i++) {
+                values.add(readPacket());
+            }
+        }
+        return applyOperation(id, values);
+    }
+
+    static long parseTransmission(Scanner fileReader) {
+        bits = hexToBinary(fileReader.nextLine());
+        position = 0;
+        versionSum = 0;
+        return readPacket();
+    }
+
+    static long partA(Scanner fileReader) {
+        parseTransmission(fileReader);
+        return versionSum;
+    }
+
+    static long partB(Scanner fileReader) {
+        return parseTransmission(fileReader);
     }
 
     public static void main(String[] args) {
         try {
-            //String dataPath = "Day16/day16_data.txt";
-            String examplePath = "Day16/day16_example.txt";
-            Scanner fileReaderA = new Scanner(new File(examplePath));
-            Scanner fileReaderB = new Scanner(new File(examplePath));
+            Scanner fileReaderA = new Scanner(new File(args[0]));
+            Scanner fileReaderB = new Scanner(new File(args[0]));
             
             initHashMap();
-            System.out.println("Final result part a: " + partA(fileReaderA));
+            System.out.println("Part 1 res: " + partA(fileReaderA));
             fileReaderA.close();
-            System.out.println("Final result part b: " + partB(fileReaderB));
+            System.out.println("Part 2 res: " + partB(fileReaderB));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

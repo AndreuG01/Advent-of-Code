@@ -1,5 +1,3 @@
-package Day5;
-
 import java.util.*;
 import java.io.*;
 
@@ -136,16 +134,14 @@ public class Day5 {
 
     public static void main(String[] args) {
         try {
-            String dataPath = "Day5/day5_data.txt";
-            //String examplePath = "Day5/day5_example.txt";
-            Scanner fileReaderA = new Scanner(new File(dataPath));
-            Scanner fileReaderB = new Scanner(new File(dataPath));
+            Scanner fileReaderA = new Scanner(new File(args[0]));
+            Scanner fileReaderB = new Scanner(new File(args[0]));
             
             
             // Data
-            System.out.println("Final result part a: " + partA(fileReaderA, MAXSIZEDATA));
+            System.out.println("Part 1 res: " + partA(fileReaderA, MAXSIZEDATA));
             fileReaderA.close();
-            System.out.println("Final result part b: " + partB(fileReaderB, MAXSIZEDATA));
+            System.out.println("Part 2 res: " + partB(fileReaderB, MAXSIZEDATA));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

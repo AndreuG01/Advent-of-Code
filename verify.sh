@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Compare every ported solution of a year against the Python one.
-# Usage: ./verify.sh <year> [lang ...]   (default: cpp rust swift java)
+# Compare every ported solution of a year against its reference language:
+# the one the year was first solved in (Java for 2021, C++ for 2022, otherwise Python).
+# Usage: ./verify.sh <year> [lang ...]   (default: every language but the reference)
 # Each cell shows the run time in ms, FAIL for a different result, - if not ported.
 
 set -uo pipefail
@@ -12,8 +13,18 @@ fi
 
 year="$1"
 shift
+case "$year" in
+    2021) reference=java ;;
+    2022) reference=cpp ;;
+    *) reference=py ;;
+esac
+
 langs=("$@")
-[[ ${#langs[@]} -eq 0 ]] && langs=(cpp rust swift java)
+if [[ ${#langs[@]} -eq 0 ]]; then
+    for lang in py cpp rust swift java go c haskell; do
+        [[ "$lang" != "$reference" ]] && langs+=("$lang")
+    done
+fi
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cache="$root/.build/$year/expected"
@@ -21,7 +32,8 @@ mkdir -p "$cache"
 
 extension() {
     case "$1" in
-        cpp) echo cpp ;; rust) echo rs ;; swift) echo swift ;; java) echo java ;;
+        py) echo py ;; cpp) echo cpp ;; rust) echo rs ;; swift) echo swift ;; java) echo java ;;
+        go) echo go ;; c) echo c ;; haskell) echo hs ;;
     esac
 }
 now_ms() { perl -MTime::HiRes=time -e 'printf "%d", time * 1000'; }
@@ -33,12 +45,13 @@ printf "%10s" "${langs[@]}"
 echo
 
 for day in $(seq 1 25); do
-    [[ -f "$root/$year/Day$day/Day$day.py" ]] || continue
+    reference_file="$root/$year/Day$day/Day$day.$(extension "$reference")"
+    [[ -f "$reference_file" ]] || continue
 
-    # Python is the reference: run it once and keep the result
+    # Run the reference once and keep the result
     expected="$cache/Day$day.txt"
-    if [[ ! -s "$expected" || "$root/$year/Day$day/Day$day.py" -nt "$expected" ]]; then
-        "$root/run.sh" "$year" "$day" py 2>/dev/null | results > "$expected"
+    if [[ ! -s "$expected" || "$reference_file" -nt "$expected" ]]; then
+        "$root/run.sh" "$year" "$day" "$reference" 2>/dev/null | results > "$expected"
     fi
 
     printf "%-6s" "$day"
@@ -66,5 +79,5 @@ for day in $(seq 1 25); do
 done
 
 echo
-if [[ $failed -eq 0 ]]; then echo "All results match Python."; else echo "$failed failures."; fi
+if [[ $failed -eq 0 ]]; then echo "All results match $reference."; else echo "$failed failures."; fi
 exit $(( failed > 0 ))

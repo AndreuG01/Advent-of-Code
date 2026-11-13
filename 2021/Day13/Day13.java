@@ -1,5 +1,3 @@
-package Day13;
-
 import java.util.*;
 
 import java.io.*;
@@ -182,7 +180,42 @@ public class Day13 {
         return countVisible(matrix);
     }
 
-    static void partB(Scanner fileReader) {
+    // The folded paper shows letters 4 wide and 6 tall, with 1 empty column between them
+    static String readLetters(int[][] matrix) {
+        Map<String, String> font = new HashMap<String, String>();
+        font.put(".##.#..##..######..##..#", "A");
+        font.put("###.#..####.#..##..####.", "B");
+        font.put(".##.#..##...#...#..#.##.", "C");
+        font.put("#####...###.#...#...####", "E");
+        font.put("#####...###.#...#...#...", "F");
+        font.put(".##.#..##...#.###..#.###", "G");
+        font.put("#..##..######..##..##..#", "H");
+        font.put("..##...#...#...##..#.##.", "J");
+        font.put("#..##.#.##..#.#.#.#.#..#", "K");
+        font.put("#...#...#...#...#...####", "L");
+        font.put(".##.#..##..##..##..#.##.", "O");
+        font.put("###.#..##..####.#...#...", "P");
+        font.put("###.#..##..####.#.#.#..#", "R");
+        font.put(".####...#....##....####.", "S");
+        font.put("#..##..##..##..##..#.##.", "U");
+        font.put("####...#..#..#..#...####", "Z");
+
+        String letters = "";
+        for (int start = 0; start + 4 <= matrix[0].length; start += 5) {
+            String shape = "";
+            for (int row = 0; row < 6; row++) {
+                for (int column = start; column < start + 4; column++) {
+                    shape += matrix[row][column] == 1 ? "#" : ".";
+                }
+            }
+            if (shape.contains("#")) {
+                letters += font.getOrDefault(shape, "?");
+            }
+        }
+        return letters;
+    }
+
+    static String partB(Scanner fileReader) {
         int biggestRow = 0;
         int biggestColumn = 0;
         boolean fold = false;
@@ -254,21 +287,19 @@ public class Day13 {
                 setZeroFromColumn(matrix, foldCoordinate);
             }
         }
-        printMatrix(matrix);
+        return readLetters(matrix);
     }
 
     public static void main(String[] args) {
         try {
-            String dataPath = "Day13/day13_data.txt";
-            //String examplePath = "Day13/day13_example.txt";
-            Scanner fileReaderA = new Scanner(new File(dataPath));
-            Scanner fileReaderB = new Scanner(new File(dataPath));
+            Scanner fileReaderA = new Scanner(new File(args[0]));
+            Scanner fileReaderB = new Scanner(new File(args[0]));
             
             
             // Data
-            System.out.println("Final result part a: " + partA(fileReaderA));
+            System.out.println("Part 1 res: " + partA(fileReaderA));
             fileReaderA.close();
-            partB(fileReaderB);
+            System.out.println("Part 2 res: " + partB(fileReaderB));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {

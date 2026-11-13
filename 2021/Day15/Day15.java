@@ -1,131 +1,105 @@
-package Day15;
-
 import java.util.*;
 
 import java.io.*;
 
 class Point {
+    private int row;
+    private int column;
     private int risk;
-    private boolean visited;
 
-    public Point(int risk) {
+    public Point(int row, int column, int risk) {
+        this.row = row;
+        this.column = column;
         this.risk = risk;
-        visited = false;
     }
 
+    public int getRow() { return row; }
+    public int getColumn() { return column; }
     public int getRisk() { return risk; }
-    public boolean isVisited() { return visited; }
-    public void setVisited() { visited = true; }
 }
 
 public class Day15 {
 
-    static List<List<Integer>> fillPathList(Point[][] points, int numRows, int numColumns, int currentRow, int currentColumn, List<Integer> currentPath, List<List<Integer>> allPaths) {
-        if (currentRow > numRows - 1 || currentColumn > numColumns - 1) {
-            return allPaths;
-        } else {
-            currentPath.add(points[currentRow][currentColumn].getRisk());
-            if (currentColumn == numColumns - 1 && currentRow == numRows - 1) {
-                allPaths.add(new ArrayList<Integer>(currentPath));
-            }
-            allPaths = fillPathList(points, numRows, numColumns, currentRow, currentColumn + 1, currentPath, allPaths); // Left
-            allPaths = fillPathList(points, numRows, numColumns, currentRow + 1, currentColumn, currentPath, allPaths); // Down
-            currentPath.remove(currentPath.size() - 1);
-            return allPaths;
+    static int[][] readRiskMatrix(Scanner fileReader) {
+        List<String> lines = new ArrayList<String>();
+        while (fileReader.hasNext()) {
+            lines.add(fileReader.nextLine());
         }
-    }
-    
-    static int additionList(List<Integer> list) {
-        int addition = 0;
-        for (int i = 0; i < list.size(); i++) {
-            addition += list.get(i);
-        }
-
-        return addition;
-    }
-
-    static int minVertex(int[] distance, boolean[] visited) {
-        int minVertex = -1;
-        for (int i = 0; i < distance.length; i++) {
-            if (visited[i] == false && (minVertex == -1 || distance[i] < distance[minVertex])) {
-                minVertex = i;
+        int[][] riskMatrix = new int[lines.size()][lines.get(0).length()];
+        for (int i = 0; i < riskMatrix.length; i++) {
+            for (int j = 0; j < riskMatrix[i].length; j++) {
+                riskMatrix[i][j] = lines.get(i).charAt(j) - '0';
             }
         }
-        return minVertex;
+        return riskMatrix;
     }
 
-    static void djikstra(int[][] nodes, int src) {
-        int length = nodes.length;
-        boolean visited[] = new boolean[length];
-        int distance[] = new int[length];
-        distance[src] = 0;
-        for (int i = 1; i < length; i++) {
-            distance[i] = Integer.MAX_VALUE;
+    // Dijkstra: always continue from the cheapest point reached so far
+    static int lowestRisk(int[][] riskMatrix) {
+        int numRows = riskMatrix.length;
+        int numColumns = riskMatrix[0].length;
+        int[][] bestRisk = new int[numRows][numColumns];
+        for (int[] row : bestRisk) {
+            Arrays.fill(row, Integer.MAX_VALUE);
         }
+        bestRisk[0][0] = 0;
 
-        for (int i = 0; i < length - 1; i++) {
-            // Vertex with minimum distance
-            int minVertex = minVertex(distance, visited);
-
-            for (int j = 0; j < length; j++) {
-                if (nodes[minVertex][j] != 0 && visited[j] == false && distance[minVertex] != Integer.MAX_VALUE) {
-                    int newDistance = distance[minVertex] + nodes[minVertex][j];
-                    if (newDistance < distance[j]) {
-                        distance[j] = newDistance;
-                    }
+        int[][] moves = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        PriorityQueue<Point> queue = new PriorityQueue<Point>(Comparator.comparingInt(Point::getRisk));
+        queue.add(new Point(0, 0, 0));
+        while (!queue.isEmpty()) {
+            Point current = queue.poll();
+            if (current.getRow() == numRows - 1 && current.getColumn() == numColumns - 1) {
+                return current.getRisk();
+            }
+            if (current.getRisk() > bestRisk[current.getRow()][current.getColumn()]) {
+                continue;
+            }
+            for (int[] move : moves) {
+                int row = current.getRow() + move[0];
+                int column = current.getColumn() + move[1];
+                if (row < 0 || row >= numRows || column < 0 || column >= numColumns) {
+                    continue;
+                }
+                int risk = current.getRisk() + riskMatrix[row][column];
+                if (risk < bestRisk[row][column]) {
+                    bestRisk[row][column] = risk;
+                    queue.add(new Point(row, column, risk));
                 }
             }
         }
-        for (int i = 1; i < length; i++) {
-            System.out.println(i + " " + distance[i]);
-        }
-
+        return -1;
     }
-    
-    static int partA(Scanner fileReader, int numRows, int numColumns) {
-        Point[][] riskMatrix = new Point[numRows][numColumns];
-        List<Integer> pathRisk = new ArrayList<Integer>();
-        int currentRow = 0;
-        while(fileReader.hasNext()) {
-            // Filling the matrix
-            String currentString = fileReader.nextLine();
-            for (int j = 0; j < numColumns; j++) {
-                riskMatrix[currentRow][j] = new Point(Integer.valueOf(String.valueOf(currentString.charAt(j))));
-            }
-            currentRow += 1;
-        }
-        List<List<Integer>> allPaths = new ArrayList<List<Integer>>();
-        
-        allPaths = fillPathList(riskMatrix, numRows, numColumns, 0, 0, pathRisk, allPaths);
-        int minRisk = additionList(allPaths.remove(0));
-        for (int i = 1; i < allPaths.size(); i++) {
-            List<Integer> currentList = allPaths.remove(i);
-            int addition = additionList(currentList);
-            if (addition < minRisk) {
-                minRisk = addition;
-            }
-        }
-        return minRisk - riskMatrix[0][0].getRisk();
+
+    static int partA(Scanner fileReader) {
+        return lowestRisk(readRiskMatrix(fileReader));
     }
 
     static int partB(Scanner fileReader) {
-        return 0;
+        // The real cave is the map repeated 5 times in each direction, with risks going up by one each time
+        int[][] riskMatrix = readRiskMatrix(fileReader);
+        int numRows = riskMatrix.length;
+        int numColumns = riskMatrix[0].length;
+        int[][] fullMatrix = new int[numRows * 5][numColumns * 5];
+        for (int i = 0; i < numRows * 5; i++) {
+            for (int j = 0; j < numColumns * 5; j++) {
+                int risk = riskMatrix[i % numRows][j % numColumns] + i / numRows + j / numColumns;
+                fullMatrix[i][j] = (risk - 1) % 9 + 1;  // 9 wraps back to 1
+            }
+        }
+        return lowestRisk(fullMatrix);
     }
 
     public static void main(String[] args) {
         try {
-            String dataPath = "Day15/day15_data.txt";
-            int numRows = 100, numColumns = 100;
-            //String examplePath = "Day15/day15_example.txt";
-            //int numRows = 10, numColumns = 10;
-            Scanner fileReaderA = new Scanner(new File(dataPath));
-            Scanner fileReaderB = new Scanner(new File(dataPath));
+            Scanner fileReaderA = new Scanner(new File(args[0]));
+            Scanner fileReaderB = new Scanner(new File(args[0]));
             
             
             // Data
-            System.out.println("Final result part a: " + partA(fileReaderA, numRows, numColumns));
+            System.out.println("Part 1 res: " + partA(fileReaderA));
             fileReaderA.close();
-            System.out.println("Final result part b: " + partB(fileReaderB));
+            System.out.println("Part 2 res: " + partB(fileReaderB));
             fileReaderB.close();
 
         } catch (FileNotFoundException e) {
